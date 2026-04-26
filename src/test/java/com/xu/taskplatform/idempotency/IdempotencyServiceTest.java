@@ -5,7 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -30,18 +29,17 @@ class IdempotencyServiceTest {
 
     private final AppProperties appProperties = new AppProperties();
 
-    @InjectMocks
     private IdempotencyService idempotencyService;
 
     @BeforeEach
     void setUp() {
         idempotencyService = new IdempotencyService(redisTemplate, appProperties);
-        when(redisTemplate.opsForValue()).thenReturn(ops);
     }
 
     @Test
     @DisplayName("第一次看到 eventId 應該回傳 true")
     void firstTimeShouldAcquire() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(eq("idem:event:e1"), eq("1"), any(Duration.class))).thenReturn(Boolean.TRUE);
         assertThat(idempotencyService.tryAcquire("e1")).isTrue();
     }
@@ -49,6 +47,7 @@ class IdempotencyServiceTest {
     @Test
     @DisplayName("重複的 eventId 應該回傳 false")
     void duplicateShouldNotAcquire() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(Boolean.FALSE);
         assertThat(idempotencyService.tryAcquire("e1")).isFalse();
     }

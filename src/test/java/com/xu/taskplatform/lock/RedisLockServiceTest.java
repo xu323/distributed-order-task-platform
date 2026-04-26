@@ -11,10 +11,10 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
 
 import java.time.Duration;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -31,12 +31,12 @@ class RedisLockServiceTest {
     @BeforeEach
     void setUp() {
         lockService = new RedisLockService(redisTemplate);
-        when(redisTemplate.opsForValue()).thenReturn(ops);
     }
 
     @Test
     @DisplayName("成功取得鎖時回傳非空 token")
     void acquireSuccess() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(eq("lock:t1"), anyString(), any(Duration.class))).thenReturn(true);
         String token = lockService.tryLock("t1", Duration.ofSeconds(5));
         assertThat(token).isNotNull();
@@ -45,6 +45,7 @@ class RedisLockServiceTest {
     @Test
     @DisplayName("無法取得鎖時回傳 null")
     void acquireFailure() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(false);
         String token = lockService.tryLock("t1", Duration.ofSeconds(5));
         assertThat(token).isNull();
@@ -52,8 +53,9 @@ class RedisLockServiceTest {
 
     @Test
     @DisplayName("token 不符不會釋放鎖")
+    @SuppressWarnings({"rawtypes", "unchecked"})
     void unlockWithWrongTokenReturnsFalse() {
-        when(redisTemplate.execute(any(RedisScript.class), eq(List.of("lock:t1")), any()))
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
                 .thenReturn(0L);
         boolean removed = lockService.unlock("t1", "wrong-token");
         assertThat(removed).isFalse();

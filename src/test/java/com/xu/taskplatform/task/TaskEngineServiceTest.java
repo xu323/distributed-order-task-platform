@@ -16,7 +16,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("TaskService - 任務狀態流轉")
@@ -56,8 +56,8 @@ class TaskEngineServiceTest {
         TaskJob job = TaskJob.builder().taskId("t1").status(TaskStatus.FAILED).build();
         when(taskJobRepository.findByTaskId("t1")).thenReturn(Optional.of(job));
         when(taskJobRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        doNothing().when(taskDispatcher).dispatch("t1");
         taskService.retry("t1");
+        verify(taskDispatcher).dispatch("t1");
     }
 
     @Test

@@ -26,6 +26,11 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Show toolchain versions
+        run: |
+          java -version
+          mvn -v
+
       - name: Compile (skip tests)
         run: mvn -B -ntp -DskipTests compile
 
@@ -35,10 +40,12 @@ jobs:
       - name: Upload surefire reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: surefire-reports
           path: target/surefire-reports
           retention-days: 7
+          if-no-files-found: ignore
 
   docker-build-check:
     name: Docker build check
