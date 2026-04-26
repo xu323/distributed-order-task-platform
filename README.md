@@ -144,12 +144,40 @@ mvn -Dspring.profiles.active=test test
 
 ## 9. CI / CD
 
-GitHub Actions workflow 位於 [.github/workflows/ci.yml](.github/workflows/ci.yml)，會在 push / PR 時：
+GitHub Actions workflow 位於 [.github/workflows/ci.yml](.github/workflows/ci.yml)：
 
-1. 編譯
-2. 跑 unit tests (使用 H2 + Embedded Mongo + 不啟動 Rabbit listener)
-3. Docker build check
-4. Docs check (確保所有設計文件存在)
+| 觸發 | 執行內容 |
+| --- | --- |
+| `pull_request` → main | 編譯 → unit tests → Docker build check (不 push) → docs check |
+| `push` 到 main | 編譯 → unit tests → **publish image 到 GHCR** (`latest` + `sha-<short>`) |
+| `push tag v*.*.*` | 編譯 → unit tests → publish image (`v0.1.0` + `0.1` + `latest`) |
+
+### 使用發佈到 GHCR 的 image
+
+```powershell
+# 拉最新 main image
+docker pull ghcr.io/xu323/distributed-order-task-platform:latest
+
+# 拉特定版本
+docker pull ghcr.io/xu323/distributed-order-task-platform:0.1.0
+```
+
+> 第一次 publish 後，image 預設是 **private**。請至 GitHub repo
+> → `Packages` → 進入 package → `Package settings` →
+> `Change visibility` 改為 public，或邀請其他帳號 collaborator
+> 才能讓非作者拉 image。
+
+要把目前 `docker-compose.yml` 中本機 build 的 app 換成 GHCR image，
+把 `app` service 的 `build: .` 改成 `image: ghcr.io/xu323/distributed-order-task-platform:latest` 即可。
+
+### 發佈正式版本
+
+```powershell
+git tag v0.1.0
+git push --tags
+```
+
+CI 會自動 build + push `0.1.0` / `0.1` / `latest` 三個 tag。
 
 ## 10. 技術設計重點
 
