@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile (skip tests)
+        run: mvn -B -ntp -DskipTests compile
+
+      - name: Run unit tests
+        run: mvn -B -ntp -Dspring.profiles.active=test test
+
+      - name: Upload surefire reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
+          retention-days: 7
+
+  docker-build-check:
+    name: Docker build check
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t distributed-order-task-platform:ci .
+
+  docs-check:
+    name: Docs check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required docs exist
+        shell: bash
+        run: |
+          set -e
+          for f in README.md 使用方法.md docs/architecture.md docs/api.md \
+                   docs/research-notes.md docs/messaging-design.md \
+                   docs/task-engine-design.md docs/idempotency-design.md \
+                   docs/database-design.md docs/notification-design.md \
+                   docs/reconciliation-design.md docs/monitoring-design.md \
+                   docs/security-notes.md docs/troubleshooting.md \
+                   docs/project-guide.md; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          echo "All required docs present."

@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: distributed-order-task-platform
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui/index.html
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    com.xu.taskplatform: INFO
+    org.springframework.amqp: INFO
+
+# Application-specific config
+app:
+  task:
+    retry:
+      max-attempts: ${TASK_RETRY_MAX_ATTEMPTS:3}
+      initial-interval-ms: ${TASK_RETRY_INITIAL_INTERVAL_MS:2000}
+      multiplier: ${TASK_RETRY_MULTIPLIER:2.0}
+    pool:
+      core-size: 4
+      max-size: 16
+      queue-capacity: 200
+      thread-name-prefix: task-worker-
+  idempotency:
+    ttl-seconds: ${IDEMPOTENCY_TTL_SECONDS:86400}
+  lock:
+    task-ttl-seconds: ${TASK_LOCK_TTL_SECONDS:30}
+  notification:
+    failure-rate: ${NOTIFICATION_FAILURE_RATE:0.0}
+  rabbit:
+    exchange: order.events.exchange
+    dlx-exchange: order.events.dlx
+    retry-exchange: order.events.retry
+    queues:
+      order-created: order.created.queue
+      order-paid: order.paid.queue
+      order-cancelled: order.cancelled.queue
+      order-expired: order.expired.queue
+      inventory-deducted: inventory.deducted.queue
+      inventory-released: inventory.released.queue
+      retry: order.events.retry.queue
+      dead-letter: order.events.dlq
+    routing-keys:
+      order-created: order.created
+      order-paid: order.paid
+      order-cancelled: order.cancelled
+      order-expired: order.expired
+      inventory-deducted: inventory.deducted
+      inventory-released: inventory.released

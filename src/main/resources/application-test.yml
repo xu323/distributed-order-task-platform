@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:task_platform_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  flyway:
+    enabled: false
+
+  data:
+    mongodb:
+      # 由 de.flapdoodle.embed.mongo 自動啟動 embedded mongo
+      database: task_platform_test
+    redis:
+      host: localhost
+      port: 6370
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        auto-startup: false
+
+app:
+  task:
+    retry:
+      max-attempts: 2
+      initial-interval-ms: 100
+      multiplier: 2.0
+  notification:
+    failure-rate: 0.0
